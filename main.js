@@ -32,6 +32,7 @@ const metricIgnorados = io.counter({ name: '07. Contatos Salvos 🚫' });
 // ==========================================
 const client = new Client({
     authStrategy: new LocalAuth(),
+authTimeoutMs: 120000, // aumenta para 120s (2 minutos)
     puppeteer: {
         // executablePath: '/usr/bin/chromium-browser',
         headless: true,
