@@ -113,7 +113,6 @@ async function iniciarFluxo(user, chat) {
     if (!state || state.humano) return;
 
     try {
-        log('INFO', `🚀 Fluxo de Vendas INICIADO: ${user}`);
         state.step = 'processando'; 
         salvarDados();
 
@@ -156,8 +155,7 @@ async function iniciarFluxo(user, chat) {
         state.step = 'finalizado'; 
         salvarDados();
         metricFinalizados.inc();
-        log('INFO', `✅ Fluxo de Vendas CONCLUÍDO: ${user}`);
-
+        
     } catch (err) {
         log('ERRO', `Falha de rede em fluxo ${user}: ${err.message}`);
         state.step = 'menu'; 
@@ -292,7 +290,6 @@ client.on('message_create', async (msg) => {
         const tempoResposta = Date.now() - state.lastInteraction;
         
         if (tempoResposta < 5000) {
-            log('INFO', `Mensagem automática do celular ignorada no cliente ${msg.to}`);
             return; 
         }
 
@@ -305,7 +302,6 @@ client.on('message_create', async (msg) => {
             state.humano = true; 
             salvarDados(); 
             metricIntervencao.inc();
-            log('AVISO', `Intervenção humana detectada no cliente ${msg.to}. Bot silenciado.`);
         }
     }
 });
@@ -333,7 +329,6 @@ client.on('message', async (msg) => {
         // 🛑 TRAVA 0: BLOQUEIO ABSOLUTO DE GRUPOS
         // Verifica diretamente na string do ID se é um grupo (@g.us)
         if (msg.from.includes('@g.us')) {
-            log('INFO', `Mensagem de grupo ignorada: ${msg.from}`);
             return; 
         }
 
@@ -369,8 +364,6 @@ client.on('message', async (msg) => {
 
         // 1️⃣ CADASTRO INICIAL (Novo Lead)
         if (!userStates[user]) {
-            log('INFO', `✨ Novo lead detectado: ${user}`);
-            
             userStates[user] = {
                 step: 'boas_vindas_espera', 
                 humano: false,
