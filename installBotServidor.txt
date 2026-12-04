@@ -1,100 +1,94 @@
 ====================================================================
-GUIA COMPLETO DE CONFIGURAÇÃO DO SERVIDOR UBUNTU (HETZNER)
-APLICAÇÃO: BOT DE WHATSAPP (NODE.JS + PUPPETEER)
+GUIA COMPLETO DE INSTALAÇÃO E ATUALIZAÇÃO - SERVIDOR UBUNTU
+APLICAÇÃO: BOT DE WHATSAPP (NODE.JS + PUPPETEER + PATCH-PACKAGE)
 ====================================================================
 
 1. ACESSO AO SERVIDOR VIA SSH
 --------------------------------------------------------------------
-Abra o terminal do seu computador (ou VS Code) e conecte ao servidor:
+Conecte ao servidor:
 
 ssh root@IP_DO_SEU_SERVIDOR
 
 
-2. ATUALIZAÇÃO INICIAL DO SISTEMA OPERACIONAL
+2. ATUALIZAÇÃO DO SISTEMA OPERACIONAL
 --------------------------------------------------------------------
-Atualize os repositórios do Ubuntu para garantir que o sistema baixe
-as versões mais recentes dos pacotes:
+Atualize os índices e pacotes do Ubuntu:
 
 apt-get update && apt-get upgrade -y
 
 
 3. INSTALAÇÃO DO NODE.JS (VERSÃO 20 LTS)
 --------------------------------------------------------------------
-Adicione o repositório oficial do NodeSource e instale o Node.js v20:
+Instale o Node.js 20 LTS via NodeSource:
 
 curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
 apt-get install -y nodejs
+node -v
 
 
-4. INSTALAÇÃO DAS DEPENDÊNCIAS DO CHROME/PUPPETEER (UBUNTU 24.04)
+4. DEPENDÊNCIAS DO CHROMIUM / PUPPETEER (UBUNTU 24.04)
 --------------------------------------------------------------------
-Instale o conjunto completo de bibliotecas gráficas nativas necessárias
-para o navegador Chromium rodar no Linux sem o erro "Code 127" (incluindo
-o pacote de áudio atualizado libasound2t64):
+Instale os pacotes nativos usando os nomes compatíveis com Ubuntu 24.04
+(libasound2t64, libatk-bridge2.0-0t64, libcups2t64, libgtk-3-0t64):
 
-apt-get install -y libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libcairo2 libpango-1.0-0 libx11-xcb1 libgtk-3-0 libxshmfence1 libasound2t64
-
-4.1 INSTALAÇÃO DE ALGO
-apt-get update && apt-get install -y libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libcairo2 libpango-1.0-0 libasound2 libpangocairo-1.0-0 libxshmfence1 libgtk-3-0 fonts-liberation
+apt-get install -y libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libx11-xcb1 libgtk-3-0t64 libxshmfence1 libasound2t64 fonts-liberation
 
 
-
-5. ENVIAR OS ARQUIVOS DO PROJETO (NO TERMINAL DA SUA MÁQUINA LOCAL)
+5. CLONAR O REPOSITÓRIO E INSTALAR DEPENDÊNCIAS (+ PATCH)
 --------------------------------------------------------------------
-Se você ainda não enviou os arquivos para o servidor, crie a pasta no
-servidor e faça o envio via SCP a partir da sua máquina local:
+Crie a pasta base, clone o repositório e rode o npm install (o script
+postinstall aplicará automaticamente o patch em patches/whatsapp-web.js+1.34.7.patch):
 
-# No servidor:
-mkdir -p /root/bots/bot-rafael
-
-# No seu terminal local (computador):
-scp -r main.js package.json src root@IP_DO_SERVIDOR:/root/bots/bot-rafael/
-
-
-6. INSTALAÇÃO DAS DEPENDÊNCIAS DO PROJETO (NPM)
---------------------------------------------------------------------
-Entre na pasta do projeto dentro do servidor e instale as bibliotecas do Node:
-
+mkdir -p /root/bots
+cd /root/bots
+git clone https://github.com/Tovany/chatbotAtendimento.git bot-rafael
 cd /root/bots/bot-rafael
 npm install
 
 
-7. PRIMEIRA EXECUÇÃO E PAREAMENTO DO WHATSAPP
+6. PRIMEIRA EXECUÇÃO E PAREAMENTO DO WHATSAPP
 --------------------------------------------------------------------
-Execute a aplicação manualmente para visualizar o código de pareamento
-ou QR Code na tela e conectar seu número:
+Rode manualmente para parear o WhatsApp (QR Code ou código de pareamento):
 
 node main.js
 
-Assim que aparecer a confirmação de que o bot está conectado ("Online"),
-aperte `Ctrl + C` para encerrar a execução temporária.
+Após confirmar que o bot ficou online e a sessão foi salva, pressione
+Ctrl + C para encerrar o teste manual.
 
 
-8. GERENCIAMENTO E EXECUÇÃO CONTÍNUA EM SEGUNDO PLANO (PM2)
+7. EXECUÇÃO CONTÍNUA COM PM2
 --------------------------------------------------------------------
-Instale o PM2 globalmente para manter o bot funcionando 24/7, mesmo
-após você fechar o terminal:
+Instale o PM2 globalmente e suba o processo:
 
 npm install -g pm2
-
-Inicie a aplicação no PM2:
 pm2 start main.js --name "bot-rafael"
-
-Configure o PM2 para salvar o estado atual e reiniciar automaticamente
-caso o servidor seja reiniciado:
-
 pm2 save
 pm2 startup
 
-(Nota: Copie e cole no terminal o comando final retornado pelo 'pm2 startup').
+(Execute no terminal o comando exibido pelo 'pm2 startup' para iniciar
+o PM2 no boot do servidor).
+
+
+8. ROTINA OBRIGATÓRIA DE ATUALIZAÇÃO (DEPLOY SEM PERDER DADOS)
+--------------------------------------------------------------------
+Execute sempre que enviar alterações para a branch main no GitHub:
+
+cd /root/bots/bot-rafael
+cp userStates.json userStates_backup.json 2>/dev/null || true
+git fetch origin
+git reset --hard origin/main
+cp userStates_backup.json userStates.json 2>/dev/null || true
+npm install
+pm2 restart bot-rafael
+pm2 logs bot-rafael
 
 
 9. COMANDOS RÁPIDOS DE MONITORAMENTO E MANUTENÇÃO
 --------------------------------------------------------------------
-- Ver status das aplicações:     pm2 status
-- Acompanhar logs em tempo real: pm2 logs bot-rafael
-- Reiniciar o bot:              pm2 restart bot-rafael
-- Parar o bot:                  pm2 stop bot-rafael
-- Ver uso de CPU/RAM em tempo real: htop
-- Ver espaço em disco disponível:   df -h
+- Status dos processos:      pm2 status
+- Logs em tempo real:        pm2 logs bot-rafael
+- Reiniciar o bot:           pm2 restart bot-rafael
+- Parar o bot:               pm2 stop bot-rafael
+- CPU e memória em tempo real: htop
+- Espaço em disco:           df -h
 ====================================================================
